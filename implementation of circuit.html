@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-Bit Sequence Counter — Interactive Digital Logic Simulator</title>
+<style>
+:root {
+  --green: #2ea043;        /* HIGH */
+  --grey:  #8a94a1;        /* LOW  */
+  --on-pill: #2ea043;
+  --on-pill-text: #ffffff;
+  --off-pill: #c8d1dc;
+  --off-knob: #7b8794;
+  --page: #f0f3f6;
+  --panel: #ffffff;
+  --text: #1c2330;
+  --muted: #5a6472;
+  --line: #dbe1e8;
+  --accent: #1a7f37;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--page);
+  color: var(--text);
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.page-header {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 16px 20px 0;
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 24px;
+  margin: 4px 0 4px;
+  letter-spacing: -0.3px;
+}
+h2 {
+  font-size: 17px;
+  margin: 0 0 10px;
+  color: var(--text);
+}
+.subtitle {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.btn {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  cursor: pointer;
+  color: var(--text);
+}
+.btn:hover { border-color: #9cb6cf; }
+.btn:active { background: #eef2f5; }
+
+.status {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--muted);
+}
+.status b { color: var(--text); }
+
+.panel {
+  max-width: 1140px;
+  margin: 16px auto;
+  padding: 16px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+}
+
+/* ---------------- SVG schema ---------------- */
+.svg-wrap { overflow: hidden; }
+#circuit { display: block; width: 100%; height: auto; }
+
+.stitle { font: 600 13px/1.2 system-ui, sans-serif; fill: #424b58; }
+.wire { fill: none; stroke: var(--grey); stroke-width: 3; stroke-linecap: round; }
+
+.pill { fill: var(--off-pill); stroke: #a2adbb; stroke-width: 1.5; cursor: pointer; }
+.pill.on { fill: var(--on-pill); stroke: var(--accent); }
+.knob { fill: var(--off-knob); stroke: none; cursor: pointer; }
+.pill.on ~ .knob { fill: var(--accent); }
+.sw-label { font: 600 13px system-ui, sans-serif; fill: var(--text); user-select: none; }
+
+.clk-btn { fill: #fff; stroke: #a2adbb; stroke-width: 2; cursor: pointer; }
+.clk-btn text { font: 600 15px system-ui, sans-serif; fill: var(--text); }
+
+.gate { fill: #fff; stroke: #444; stroke-width: 1.8; }
+.glabel { font: 600 12px system-ui, sans-serif; fill: var(--text); text-anchor: middle; }
+.gnd { fill: #2f4a3a; stroke: #444; }
+
+.ffbox { fill: #fafbfc; stroke: #444; stroke-width: 1.8; }
+.fflabel { font: 600 12px system-ui, sans-serif; fill: var(--text); text-anchor: middle; }
+.ledg { cursor: default; }
+.led-halo { fill: rgba(0,0,0,0.05); stroke: #9aa4ae; stroke-width: 1; }
+.led-halo.on { fill: rgba(46,160,67,0.16); }
+.led-dot { fill: #d8dee6; stroke: #9aa4ae; stroke-width: 1.4; }
+.led-dot.on { fill: var(--green); stroke: #14532d; }
+.ledlabel { font: 600 10px system-ui, sans-serif; fill: var(--muted); text-anchor: middle; }
+
+.explanation p { margin: 4px 0; font-size: 14px; }
+.num { color: var(--accent); font-weight: 600; }
+
+.t-row { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 6px; }
+.t-item { display: inline-flex; align-items: center; gap: 6px; }
+.tled {
+  display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+  background: #c9d1db; border: 1px solid #9aa4ae;
+}
+.tled.on { background: var(--green); border-color: #14532d; box-shadow: 0 0 6px rgba(46,160,67,0.6); }
+.t-val { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+
+.truth table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.truth th, .truth td {
+  border: 1px solid var(--line); padding: 6px 10px; text-align: center;
+}
+.truth th { background: #f2f5f8; font-weight: 600; }
+.truth td.first { text-align: left; font-weight: 600; color: var(--muted); }
+.footnote p { font-size: 13px; color: var(--muted); }
+
+/* ---------------- responsive ---------------- */
+@media (max-width: 760px) {
+  .svg-wrap { overflow-x: auto; }
+  #circuit { min-width: 600px; width: auto; height: auto; }
+  h1 { font-size: 19px; }
+  .status { gap: 14px; font-size: 13px; }
+}
+
+.switch-doc { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <div class="header-row">
+    <div>
+      <h1>4-Bit Sequence Counter</h1>
+      <p class="subtitle">Interactive logic simulator — 4 D flip-flops, AND/XOR/NOT gates, manual clock with rising edge, timing decoder. All logic is simulated with real Boolean equations.</p>
+    </div>
+    <button class="btn" id="reset-btn">Reset</button>
+    <div class="status" id="status">
+      <span><b id="st-q">Q3Q2Q1Q0 = 0000</b></span>
+      <span><b id="st-t">T0..T3 = 0 0 0 0</b></span>
+    </div>
+  </div>
+  <p class="switch-doc">Click the switches (Increment, CountEnable, Clear) and the Clock button. One Clock click = one rising edge.</p>
+</header>
+
+<main>
+
+  <!-- -------- Circuit -------- -->
+  <div class="panel">
+    <div class="svg-wrap">
+      <svg id="circuit" viewBox="0 0 640 520" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="4-bit sequence counter schematic: D flip-flops, logic gates, timing decoder">
+
+        <text class="stitle" x="20" y="30">4-Bit Sequence Counter — D Flip-Flops, Gates and Timing Decoder</text>
+
+        <!-- -------- Control inputs -------- -->
+        <rect id="clk-btn" class="clk-btn" x="40" y="84" width="78" height="26" rx="6"/>
+        <text x="79" y="100" text-anchor="middle" font-size="13.5">Clock ➤</text>
+        <path id="w-clk" class="wire" d="M 79 110 L 79 185 L 330 185"/>
+
+        <g id="sw-inc">
+          <rect class="pill" id="pill-inc" x="150" y="79" width="88" height="28" rx="14"/>
+          <circle class="knob" id="knob-inc" cx="158" cy="93" r="6"/>
+          <text x="194" y="98" class="sw-label" text-anchor="middle">Increment</text>
+        </g>
+        <path id="w-inc" class="wire" d="M 194 107 L 194 135 L 95 135 L 95 183"/>
+
+        <g id="sw-en">
+          <rect class="pill" id="pill-en" x="290" y="79" width="88" height="28" rx="14"/>
+          <circle class="knob" id="knob-en" cx="298" cy="93" r="6"/>
+          <text x="334" y="98" class="sw-label" text-anchor="middle">CountEnable</text>
+        </g>
+        <path id="w-en" class="wire" d="M 334 107 L 334 135 L 95 135 L 95 199"/>
+
+        <g id="sw-clear">
+          <rect class="pill" id="pill-clear" x="430" y="79" width="88" height="28" rx="14"/>
+          <circle class="knob" id="knob-clear" cx="438" cy="93" r="6"/>
+          <text x="474" y="98" class="sw-label" text-anchor="middle">Clear</text>
+        </g>
+
+        <!-- -------- Combinational logic: E -------- -->
+        <rect id="gate-and-e" class="gate" x="95" y="180" width="36" height="26"/>
+        <text x="113" y="194" class="glabel">AND</text>
+
+        <!-- -------- D0 path: XOR1 = Q0 ⊕ E -------- -->
+        <rect id="gate-xor1" class="gate" x="180" y="175" width="42" height="26"/>
+        <text x="201" y="189" class="glabel">XOR1</text>
+
+        <!-- -------- D1 path: AND2 = E ∧ Q0, XOR2 = Q1 ⊕ AND2 -------- -->
+        <rect id="gate-and2" class="gate" x="180" y="215" width="44" height="26"/>
+        <text x="202" y="229" class="glabel">AND2</text>
+        <rect id="gate-xor2" class="gate" x="270" y="215" width="40" height="26"/>
+        <text x="290" y="229" class="glabel">XOR2</text>
+
+        <path id="w-e" class="wire" d="M 131 183 L 180 183"/>
+        <path id="w-e2" class="wire" d="M 131 199 L 180 199 L 180 228"/>
+        <path id="w-q0x" class="wire" d="M 280 272 L 280 191 L 180 191"/>
+        <path id="w-q0-and2" class="wire" d="M 280 272 L 280 236 L 180 236"/>
+        <path id="w-q1" class="wire" d="M 360 272 L 360 228 L 270 228"/>
+        <path id="w-d1" class="wire" d="M 310 228 L 310 272"/>
+
+        <!-- -------- GND for D2, D3 -------- -->
+        <rect id="gnd-d2" class="gnd" x="345" y="215" width="16" height="16"/>
+        <text x="353" y="230" class="glabel" font-size="11">0</text>
+        <path id="w-d2" class="wire" d="M 361 215 L 361 265 L 390 265 L 390 272"/>
+
+        <rect id="gnd-d3" class="gnd" x="455" y="215" width="16" height="16"/>
+        <text x="463" y="230" class="glabel" font-size="11">0</text>
+        <path id="w-d3" class="wire" d="M 471 215 L 471 265 L 470 272"/>
+        <path id="w-d0" class="wire" d="M 222 188 L 230 188 L 230 272"/>
+
+        <!-- -------- Flip-flops -------- -->
+        <rect id="ff0" class="ffbox" x="230" y="255" width="50" height="34"/>
+        <text x="255" y="276" class="fflabel">FF0 (D)</text>
+        <rect id="ff1" class="ffbox" x="310" y="255" width="50" height="34"/>
+        <text x="335" y="276" class="fflabel">FF1 (D)</text>
+        <rect id="ff2" class="ffbox" x="390" y="255" width="50" height="34"/>
+        <text x="415" y="276" class="fflabel">FF2 (D)</text>
+        <rect id="ff3" class="ffbox" x="470" y="255" width="50" height="34"/>
+        <text x="495" y="276" class="fflabel">FF3 (D)</text>
+
+        <!-- Q output LEDs -->
+        <g id="led-q0" class="ledg"><circle class="led-halo" cx="280" cy="272" r="9"/><circle class="led-dot" cx="280" cy="272" r="6"/></g>
+        <text x="280" y="292" class="ledlabel">Q0</text>
+        <g id="led-q1" class="ledg"><circle class="led-halo" cx="360" cy="272" r="9"/><circle class="led-dot" cx="360" cy="272" r="6"/></g>
+        <text x="360" y="292" class="ledlabel">Q1</text>
+        <g id="led-q2" class="ledg"><circle class="led-halo" cx="440" cy="272" r="9"/><circle class="led-dot" cx="440" cy="272" r="6"/></g>
+        <text x="440" y="292" class="ledlabel">Q2</text>
+        <g id="led-q3" class="ledg"><circle class="led-halo" cx="520" cy="272" r="9"/><circle class="led-dot" cx="520" cy="272" r="6"/></g>
+        <text x="520" y="292" class="ledlabel">Q3</text>
+
+        <!-- -------- Timing decoder -------- -->
+        <rect id="dec-not-q1" class="gate" x="500" y="60" width="46" height="26"/>
+        <text x="523" y="74" class="glabel">NOT</text>
+        <rect id="dec-not-q0" class="gate" x="500" y="120" width="46" height="26"/>
+        <text x="523" y="134" class="glabel">NOT</text>
+
+        <rect id="gate-t0" class="gate" x="555" y="40" width="46" height="26"/>
+        <text x="578" y="53" class="glabel">T0</text>
+        <rect id="gate-t1" class="gate" x="555" y="100" width="46" height="26"/>
+        <text x="578" y="113" class="glabel">T1</text>
+        <rect id="gate-t2" class="gate" x="555" y="160" width="46" height="26"/>
+        <text x="578" y="173" class="glabel">T2</text>
+        <rect id="gate-t3" class="gate" x="555" y="220" width="46" height="26"/>
+        <text x="578" y="233" class="glabel">T3</text>
+
+        <path id="w-q0" class="wire" d="M 280 272 L 280 233 L 555 233"/>
+        <path id="w-q0-t1" class="wire" d="M 280 245 L 555 245 L 555 113"/>
+        <path id="w-q1" class="wire" d="M 360 272 L 360 173 L 555 173"/>
+        <path id="w-q1-t3" class="wire" d="M 360 260 L 555 260 L 555 233"/>
+        <path id="w-q2" class="wire" d="M 440 272 L 440 112 L 555 112"/>
+        <path id="w-q3" class="wire" d="M 520 272 L 520 55 L 555 55"/>
+        <path id="w-qn1" class="wire" d="M 546 73 L 555 73 L 555 53"/>
+        <path id="w-qn1b" class="wire" d="M 546 73 L 555 73 L 555 113"/>
+        <path id="w-qn0" class="wire" d="M 546 133 L 555 133 L 555 53"/>
+        <path id="w-qn0-t2" class="wire" d="M 546 133 L 555 133 L 555 173"/>
+
+        <!-- T outputs LEDs -->
+        <g id="led-t0" class="ledg"><circle class="led-halo" cx="608" cy="53" r="9"/><circle class="led-dot" cx="608" cy="53" r="6"/></g>
+        <g id="led-t1" class="ledg"><circle class="led-halo" cx="608" cy="113" r="9"/><circle class="led-dot" cx="608" cy="113" r="6"/></g>
+        <g id="led-t2" class="ledg"><circle class="led-halo" cx="608" cy="173" r="9"/><circle class="led-dot" cx="608" cy="173" r="6"/></g>
+        <g id="led-t3" class="ledg"><circle class="led-halo" cx="608" cy="233" r="9"/><circle class="led-dot" cx="608" cy="233" r="6"/></g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- -------- Step-by-step explanation -------- -->
+  <div class="panel">
+    <h2>Step-by-Step Operation</h2>
+    <div class="explanation" id="explain">Waiting…</div>
+  </div>
+
+  <!-- -------- Timing outputs panel -------- -->
+  <div class="panel">
+    <h2>Timing Outputs</h2>
+    <div class="t-row" id="trow">
+      <div class="t-item"><span class="tled" id="t-led0"></span><b>T0</b> = <span class="t-val" id="t-v0">LOW</span></div>
+      <div class="t-item"><span class="tled" id="t-led1"></span><b>T1</b> = <span class="t-val" id="t-v1">LOW</span></div>
+      <div class="t-item"><span class="tled" id="t-led2"></span><b>T2</b> = <span class="t-val" id="t-v2">LOW</span></div>
+      <div class="t-item"><span class="tled" id="t-led3"></span><b>T3</b> = <span class="t-val" id="t-v3">LOW</span></div>
+    </div>
+  </div>
+
+  <!-- -------- Truth table -------- -->
+  <div class="panel">
+    <h2>Truth Table — Sequence Counter</h2>
+    <table class="truth">
+      <tr><th>State</th><th>Q3</th><th>Q2</th><th>Q1</th><th>Q0</th><th>T0</th><th>T1</th><th>T2</th><th>T3</th><th>Next (clock)</th></tr>
+      <tr><td class="first">0000</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td class="first">0001</td></tr>
+      <tr><td class="first">0001</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td class="first">0010</td></tr>
+      <tr><td class="first">0010</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td class="first">0011</td></tr>
+      <tr><td class="first">0011</td><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td class="first">0000</td></tr>
+    </table>
+  </div>
+
+  <footer class="panel">
+    <h2>Logic (implemented exactly)</h2>
+    <p><b>E</b> = Increment ∧ CountEnable</p>
+    <p><b>D0</b> = Q0 ⊕ E &nbsp;&middot;&nbsp; <b>D1</b> = Q1 ⊕ (E ∧ Q0) &nbsp;&middot;&nbsp; <b>D2</b> = 0 &nbsp;&middot;&nbsp; <b>D3</b> = 0</p>
+    <p><b>T0</b> = ¬Q1∧¬Q0 &nbsp;&middot;&nbsp; <b>T1</b> = ¬Q1∧Q0 &nbsp;&middot;&nbsp; <b>T2</b> = Q1∧¬Q0 &nbsp;&middot;&nbsp; <b>T3</b> = Q1∧Q0</p>
+    <p><b>Sequence:</b> 0000 → 0001 → 0010 → 0011 → 0000</p>
+    <p><b>Counting:</b> on every rising clock edge while Increment and CountEnable are ON; otherwise the state is held. Clear is active-high and resets the outputs to 0000.</p>
+  </footer>
+
+</main>
+
+<script>
+'use strict';
+
+/* ---------------- state ---------------- */
+const S = { q3: 0, q2: 0, q1: 0, q0: 0 };
+const flags = { inc: 0, en: 0, clr: 0 };
+
+const HI = '#2ea043';  /* HIGH — green */
+const LO = '#8a94a1';  /* LOW  — grey  */
+
+const el = id => document.getElementById(id);
+
+function setW(id, v) { const p = el(id); if (p) p.setAttribute('stroke', v ? HI : LO); }
+function setLed(id, v) {
+  const g = el(id); if (!g) return;
+  const h = g.querySelector('.led-halo'), d = g.querySelector('.led-dot');
+  if (h) h.setAttribute('class', 'led-halo' + (v ? ' on' : ''));
+  if (d) d.setAttribute('class', 'led-dot' + (v ? ' on' : ''));
+}
+
+function tVal(i) {
+  const { q1, q0 } = S;
+  if (i === 0) return (!q1 && !q0) ? 1 : 0;
+  if (i === 1) return (!q1 &&  q0) ? 1 : 0;
+  if (i === 2) return ( q1 && !q0) ? 1 : 0;
+  return ( q1 &&  q0) ? 1 : 0;
+}
+
+function setTimingRow(t) {
+  ['0','1','2','3'].forEach((id, n) => {
+    const led = el('t-led' + id); if (led) led.className = t[n] ? 'tled on' : 'tled';
+    const val = el('t-v' + id); if (val) val.textContent = t[n] ? 'HIGH' : 'LOW';
+  });
+}
+
+function setStatus() {
+  const { q3, q2, q1, q0 } = S;
+  const t = [tVal(0), tVal(1), tVal(2), tVal(3)];
+  const q = el('st-q'); if (q) q.textContent = `Q3Q2Q1Q0 = ${q3}${q2}${q1}${q0}`;
+  const tt = el('st-t'); if (tt) tt.textContent = `T0..T3 = ${t[0]} ${t[1]} ${t[2]} ${t[3]}`;
+}
+
+function setExplain() {
+  const { q3, q2, q1, q0 } = S;
+  const e = flags.inc & flags.en;
+  const d0 = q0 ^ e;
+  const d1 = q1 ^ (e & q0);
+  const state = `${q3}${q2}${q1}${q0}`;
+  const next = `00${d1}${d0}`;
+  const t = [tVal(0), tVal(1), tVal(2), tVal(3)];
+  const out = [];
+  out.push(`<p><b>Current state:</b> Q3 Q2 Q1 Q0 = <span class="num">${state}</span></p>`);
+  out.push(`<p><b>E = Increment ∧ CountEnable:</b> Increment = ${flags.inc}, CountEnable = ${flags.en} → E = ${e}</p>`);
+  out.push(`<p><b>D inputs for the next edge:</b> D0 = Q0 ⊕ E = ${d0}, D1 = Q1 ⊕ (E ∧ Q0) = ${d1}, D2 = 0, D3 = 0</p>`);
+  if (e) {
+    out.push(`<p><b>On the next rising clock edge →</b> Q1 ← D1 = ${d1}, Q0 ← D0 = ${d0} → new state <span class="num">${next}</span>`);
+    if (state === '0011') out.push(` (Q1 = Q0 = 1, so E = 1 while D0 = D1 = 0 → the counter wraps back to 0000.)`);
+    out.push(`</p>`);
+  } else {
+    out.push(`<p><b>E = 0 →</b> D0 = Q0 and D1 = Q1, so the state is <b>held</b> at ${state}. Turn Increment and CountEnable on to start counting.</p>`);
+  }
+  out.push(`<p><b>Timing outputs now:</b> T0 = ${t[0]}, T1 = ${t[1]}, T2 = ${t[2]}, T3 = ${t[3]}</p>`);
+  const ex = el('explain'); if (ex) ex.innerHTML = out.join('');
+}
+
+function updateCircuit() {
+  const { q3, q2, q1, q0 } = S;
+  const e = flags.inc & flags.en;
+  setW('w-inc', flags.inc);
+  setW('w-en', flags.en);
+  setW('w-e', e);
+  setW('w-e2', e);
+  setW('w-q0x', q0);
+  setW('w-q0-and2', q0);
+  setW('w-q0', q0);
+  setW('w-q1', q1);
+  setW('w-q2', q2);
+  setW('w-q3', q3);
+  setW('w-d0', q0 ^ e);
+  setW('w-d1', q1 ^ (e & q0));
+  setW('w-d2', 0);
+  setW('w-d3', 0);
+  setLed('led-q0', q0); setLed('led-q1', q1); setLed('led-q2', q2); setLed('led-q3', q3);
+  const t = [tVal(0), tVal(1), tVal(2), tVal(3)];
+  setLed('led-t0', t[0]); setLed('led-t1', t[1]); setLed('led-t2', t[2]); setLed('led-t3', t[3]);
+  setW('w-qn1', !q1); setW('w-qn1b', !q1); setW('w-qn0', !q0); setW('w-qn0-t2', !q0);
+  setW('w-q0-t1', q0); setW('w-q1-t3', q1);
+  setTimingRow(t);
+  setStatus();
+  setExplain();
+}
+
+/* ---------------- controls ---------------- */
+function wireSwitch(id, key) {
+  const g = el(id);
+  const pill = el('pill-' + key);
+  const knob = el('knob-' + key);
+  const pillX = pill ? parseInt(pill.getAttribute('x'), 10) : 0;
+  let on = false;
+  g.addEventListener('click', () => {
+    on = !on;
+    if (pill) pill.setAttribute('class', on ? 'pill on' : 'pill');
+    if (knob) knob.setAttribute('cx', on ? pillX + 76 : pillX + 8);
+    g.setAttribute('data-state', on ? 'ON' : 'OFF');
+    if (key === 'inc') flags.inc = on ? 1 : 0;
+    else if (key === 'en') flags.en = on ? 1 : 0;
+    else if (key === 'clear') {
+      flags.clr = on ? 1 : 0;
+      if (on) { S.q3 = 0; S.q2 = 0; S.q1 = 0; S.q0 = 0; }
+    }
+    updateCircuit();
+  });
+}
+
+function pulse() {
+  setW('w-clk', 1);                        /* rising edge visible on the clock line */
+  const e = flags.inc & flags.en;
+  if (flags.clr) {
+    S.q3 = 0; S.q2 = 0; S.q1 = 0; S.q0 = 0;  /* Clear = 1 → reset to 0000 */
+  } else {
+    const d0 = S.q0 ^ e;
+    const d1 = S.q1 ^ (e & S.q0);
+    S.q0 = d0; S.q1 = d1;
+    S.q2 = 0; S.q3 = 0;
+  }
+  updateCircuit();
+  setTimeout(() => setW('w-clk', 0), 90);  /* line returns LOW after the edge */
+}
+
+/* ---------------- init ---------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  wireSwitch('sw-inc', 'inc');
+  wireSwitch('sw-en', 'en');
+  wireSwitch('sw-clear', 'clear');
+  el('clk-btn').addEventListener('click', pulse);
+  el('reset-btn') && el('reset-btn').addEventListener('click', () => {
+    S.q3 = 0; S.q2 = 0; S.q1 = 0; S.q0 = 0;
+    updateCircuit();
+  });
+  updateCircuit();
+});
+</script>
+
+</body>
+</html>
